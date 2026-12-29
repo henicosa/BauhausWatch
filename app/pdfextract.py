@@ -111,7 +111,8 @@ def get_text_from_pdf(filepath):
     pages = {}
     for i in range(len(pdfReader.pages)):
         pageObj = pdfReader.pages[i]
-        pages[i] = pageObj.extract_text()
+        # Collapse horizontal gaps between words without joining lines or losing indentation.
+        pages[i] = re.sub(r"(?<=\S)[^\S\r\n]+(?=\S)", " ", pageObj.extract_text())
     
     pdfFileObj.close()
 
