@@ -20,12 +20,13 @@ german_month_names = {
 
 
 def get_protocol_date_from_pdf_file(filepath):
-    pdfFileObj = open(filepath, "rb")
-    pdfReader = PdfReader(pdfFileObj)
-    pageObj = pdfReader.pages[0]
+    with open(filepath, "rb") as pdfFileObj:
+        pageObj = PdfReader(pdfFileObj).pages[0]
+        # only search in the first 300 characters
+        text = pageObj.extract_text()[:300]
 
-    # only search in the first 300 characters
-    text = pageObj.extract_text()[:300]
+    # Keep match positions intact when a PDF splits a date across lines.
+    text = re.sub(r"\s", " ", text)
 
     if len(text) < 1:
         print("This protocoll needs OCR embedding")
@@ -73,14 +74,10 @@ def get_protocol_date_from_pdf_file(filepath):
     # search for date in the format 12.10.2022
     match = re.search(r"\d{1,2}\s*\.\s*\d{1,2}\s*\.\s*\d{4}", text)
     if match is not None:
-        date = match.group(0).replace(" ", "").replace(".", "")
+        date = match.group(0).replace(" ", "")
         position = match.start()
-        if date[1] == ".":
-            date = "0" + date
-        if date[4] == ".":
-            date = date[:3] + "0" + date[3:]
         try:
-            date = datetime.datetime.strptime(date, "%d%m%Y").date().strftime("%d.%m.%Y")
+            date = datetime.datetime.strptime(date, "%d.%m.%Y").date().strftime("%d.%m.%Y")
             results.append({"date": date, "position": position})
         except ValueError:
             date = "Datum unbekannt"
